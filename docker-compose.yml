@@ -1,0 +1,56 @@
+# One-command stack for Vocard + Ginko Sora companion features.
+# Brings up: the bot itself, MongoDB (storage), and Lavalink (music playback).
+# Ollama runs on your host machine (you already have it) - the bot reaches
+# it at host.docker.internal:11434, see settings.json's "companion" block.
+#
+# Quick start:
+#   1. Make sure Ollama is running on your host machine with a model pulled
+#      (e.g. `ollama pull qwen3:4b`).
+#   2. Fill in your bot token in settings.json.
+#   3. docker compose up -d --build
+#   4. docker compose logs -f vocard
+
+services:
+  vocard:
+    build: .
+    container_name: vocard
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - lavalink
+    volumes:
+      - ./settings.json:/app/settings.json
+      - ./logs:/app/logs
+    networks:
+      - vocard-net
+
+  mongo:
+    image: mongo:7
+    container_name: vocard-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - vocard-net
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    container_name: vocard-lavalink
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xmx1G
+      - SERVER_PORT=2333
+      - LAVALINK_SERVER_PASSWORD=youshallnotpass
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml
+    ports:
+      - "2333:2333"
+    networks:
+      - vocard-net
+
+volumes:
+  mongo-data:
+
+networks:
+  vocard-net:
+    driver: bridge
